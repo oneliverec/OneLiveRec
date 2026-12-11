@@ -25,8 +25,8 @@ from tenacity import retry, stop_after_attempt, wait_fixed, before_sleep_log
 from tqdm import tqdm
 
 # --- CONFIGURATION ---
-PIXELDRAIN_API_KEY = "5f45f184-64bb-4eaa-be19-4a5f0459db49"
-WEBHOOK_SECRET_KEY = "my_super_secret_webhook_key_123"
+PIXELDRAIN_API_KEY = os.environ["PIXELDRAIN_API_KEY"]
+WEBHOOK_SECRET_KEY = os.environ["WEBHOOK_SECRET_KEY"]
 PORT = 5000
 
 # --- PATH MARKERS ---
@@ -159,9 +159,10 @@ async def handle_webhook(
         f"Received {payload.type} from {payload.data.get('platform')}-{payload.data.get('channel')}"
     )
 
-    if payload.type == "video_transmux_finish":
-        file_path = payload.data.get("output")
-        if file_path:
+    if payload.type == "video_transmux_complete":
+        output = payload.data.get("output")
+        file_path = output.get("path") if isinstance(output, dict) else None
+        if isinstance(file_path, str) and file_path:
             logger.info(f"Webhook Received: {os.path.basename(file_path)}")
             background_tasks.add_task(process_and_upload, file_path)
             return {"status": "success"}
